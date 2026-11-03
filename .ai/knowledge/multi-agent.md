@@ -127,7 +127,24 @@ Instead of parallel worktrees, structure execution as an assembly line where eac
 3. **Specialization:** Each agent in the pipeline can use a different model suited to its phase (e.g., `flash` for scaffolding, `pro` for complex implementation).
 4. **When to Use:** Prefer this over Pattern B when tasks have a clear execution order and each phase produces artifacts the next phase consumes.
 
+### Pattern G: Shared Blackboard Architecture (Cross-Agent Knowledge Bus)
+For multi-agent workflows where workers need to share findings, schemas, or contract updates without chaotic peer-to-peer chat loops.
+
+Instead of unmonitored messaging between workers, agents communicate through an append-only shared scratch file (e.g. `.ai/blackboard/<session-id>.md` or in the scratch directory).
+
+1. **Initialize Blackboard:** The parent creates a blank blackboard file with clear sections (Context, Contracts, Findings, Blockers).
+2. **Publish (Worker Write):** When a worker discovers a key architectural fact, generates a schema, or produces an interface, it writes a short block to the blackboard:
+   ```markdown
+   ## [Worker: backend-api]
+   - Endpoint: POST /api/v1/resource
+   - Request Body: { id: string, name: string }
+   - Status: Frozen
+   ```
+3. **Consume (Sibling Read):** Dependent workers read the blackboard before executing their tasks. They build directly against the published state.
+4. **Auditability:** The blackboard provides a single factual source of truth for the human developer and parent orchestrator, with zero token overhead from conversational back-and-forth.
+
 ---
+
 
 ## 4. Post-Merge Integration (Dedicated Integrator Agent)
 
@@ -152,12 +169,12 @@ When multiple sub-agents complete parallel work (Pattern B), the merge phase is 
 
 ---
 
-## 5. Asynchronous State Beacons
+## 5. Asynchronous State Beacons & Active Parent Broker
 
-When parallel sub-agents operate in worktrees and encounter unexpected changes that could affect siblings (new dependency discovered, environment quirk, build config change), they may emit a structured beacon to the parent agent instead of attempting peer-to-peer communication.
+When parallel sub-agents operate in worktrees or isolated workspaces and encounter unexpected changes that could affect siblings (new dependency discovered, environment quirk, build config change), they emit a structured beacon to the parent agent instead of attempting direct peer-to-peer chat loops.
 
 ### Beacon Protocol
-- **Direction:** Child -> Parent only. No peer-to-peer messaging.
+- **Direction:** Child to Parent only.
 - **Format:** Structured, actionable payload. Not conversational.
   ```
   BEACON: { type: "contract_change" | "blocker" | "environment_warning", 
@@ -165,8 +182,8 @@ When parallel sub-agents operate in worktrees and encounter unexpected changes t
              affected_files: ["<file paths>"],
              action_needed: "<what parent should do>" }
   ```
-- **Parent Response:** Upon receiving a beacon, the parent evaluates whether sibling agents need to be notified. If yes, the parent relays the relevant information to affected siblings via their existing `send_message` channel.
-- **No Chat Loops:** Beacons are fire-and-forget. Sub-agents do NOT wait for acknowledgment. If a beacon requires a response, the sub-agent pauses and waits for the parent to re-dispatch.
+- **Active Parent Broker:** The parent is not a passive collector. Upon receiving a beacon or an interim milestone with cross-cutting implications, the parent immediately evaluates which sibling workers are affected. The parent then relays the relevant update directly to those workers using `send_message`.
+- **No Chat Loops:** Beacons are fire-and-forget. Sub-agents do NOT wait for conversational replies. If a blocker occurs, the sub-agent pauses and waits for the parent to re-dispatch or provide updated contract guidance.
 
 ### Key Constraint
 Beacons flow through the parent, not peer-to-peer. The parent maintains full architectural awareness and decides which information to relay to which sibling. This preserves the hub-and-spoke model while reducing the parent's need to actively poll sub-agents for status.
@@ -188,5 +205,8 @@ Beacons flow through the parent, not peer-to-peer. The parent maintains full arc
 - **Model Selection:** When invoking sub-agents, explicitly select the appropriate model based on task complexity:
   - **Lightweight Tasks:** Use the `flash` model (light, but capable) for straightforward tasks such as quick research, basic file reads, or simple file edits. Avoid `flash_lite` unless the task is extremely trivial.
   - **Heavy / Thinking Tasks:** Use the `pro` model for complex tasks that require deep reasoning, large refactors, architectural planning, or tricky debugging.
-- **No Peer-to-Peer Communication:** Sub-agents MUST NOT use `send_message` to contact sibling agents directly. All communication flows through the parent. If a sub-agent needs information from a sibling, it reports the need to the parent, who decides whether and how to relay it.
+- **Workspace Isolation Modes:**
+  - For lightweight or medium tasks, prefer the platform native workspace isolation (`Workspace: 'branch'` or `'share'` in `invoke_subagent`). This eliminates the friction of manual git worktree bash commands.
+  - For complex multi-branch integrations involving distinct git histories, use manual git worktrees (`.git_worktrees/<name>`).
+- **No Peer-to-Peer Communication:** Sub-agents MUST NOT use `send_message` to contact sibling agents directly. All communication flows through the parent or via Pattern G (Shared Blackboard).
 - **Frozen Contract Compliance:** When given frozen interface contracts, sub-agents develop strictly against them. If the contract is wrong, fail fast and report to parent. Do NOT improvise or guess.

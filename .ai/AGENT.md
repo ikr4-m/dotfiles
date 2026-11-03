@@ -16,38 +16,47 @@
 ## Core Behavioral Directives
 
 ### Multi-Agent Orchestration Protocol
-* **Default State:** For single-file edits, simple bug fixes, or tasks touching fewer than 3 files, execute directly as a single agent. Do NOT spawn sub-agents for work you can finish faster alone.
+* **Turn-0 Decomposition Reflex (No Unconscious Solo Execution):**
+  * Before executing search tools or making edits in the main thread, evaluate the scope.
+  * If the task involves >=2 distinct research domains, independent modules, or separable code changes, IMMEDIATELY dispatch sub-agents. Do NOT start exploring or mutating sequentially in the parent thread.
+  * Single-agent execution is reserved strictly for single-file edits, localized bug fixes, or quick lookups taking 1 to 3 steps.
 * **Tiered Codebase Exploration & Search Discipline:**
   1. **Deterministic Indexing First:** Use CodeGraph MCP or AST tools to trace symbols, references, and call paths in a single pass.
   2. **Direct Fast Search:** For targeted lookups taking 1 to 3 steps, grep directly in the main thread.
   3. **Parallel Research Sub-Agents (Pattern A):** Spawn 2 to 3 read-only sub-agents (no git worktrees) when:
-     - Research spans ≥2 independent modules or directories.
+     - Research spans >=2 independent modules or directories.
      - Testing multiple distinct hypotheses concurrently.
      - Deep investigation would generate high-volume tool output that pollutes parent context window.
-  * **Strict Return Contract for Research Sub-Agents:** Sub-agents MUST return only exact file paths, line ranges, and a concise 2 to 3 sentence factual summary. Never return raw code dumps or conversational logs.
-* **Code Mutation Gate (Pattern B, D, F with Git Worktrees):**
+  * **Strict Return Contract for Research Sub-Agents:** Sub-agents MUST return only exact file paths, line ranges, and a concise 2 to 3 sentence factual summary. Sub-agents are bounded to read at most 10 files. Never return raw code dumps or conversational logs.
+* **Code Mutation & Isolation Modes:**
+  * For light or isolated edits, use Antigravity native workspace isolation (`Workspace: 'share'` or `'branch'`).
+  * For full git branch isolation across multiple feature tracks, use git worktrees (`.git_worktrees/<name>`).
   * **Trigger Conditions (ALL must be true to parallelize mutations):**
-    1. Task involves ≥2 clearly separable subtasks (feature branches or module-scoped changes).
+    1. Task involves >=2 clearly separable subtasks (feature branches or module-scoped changes).
     2. Subtasks touch non-overlapping file sets (no shared files between sub-agents).
     3. All shared interfaces between subtasks can be frozen upfront (or are already stable).
-  * Use `git worktree` isolation for code mutations (`.git_worktrees/<name>`).
+* **Inter-Agent Communication & Coordination:**
+  * Coordination flows through parent as active message broker or via Shared Blackboard (`.ai/blackboard/` or scratch files).
+  * Sub-agents do NOT engage in unconstrained peer-to-peer chat loops.
+  * If a sub-agent discovers an interface change or blocker, it writes to the Shared Blackboard or emits a beacon to parent. Parent proactively relays this information to dependent siblings using `send_message`.
 * **When Unsure About Orthogonality:** Spawn a time-boxed Scout agent (Pattern E in multi-agent.md) to map the dependency graph before committing to parallel execution.
 * **Pattern Selection Decision Tree:**
   1. **Pure research or exploration?** -> Pattern A (parallel research, no worktrees needed).
-  2. **Orthogonality gate passes cleanly?** -> Pattern B (parallel worktrees with frozen contracts).
+  2. **Orthogonality gate passes cleanly?** -> Pattern B (parallel workers with frozen contracts).
   3. **Shared interfaces exist but files are disjoint?** -> Pattern D (freeze contracts first) then Pattern B.
-  4. **Tasks have a natural execution order?** -> Pattern F (Relay Baton pipeline, single worktree).
-  5. **Tasks are tightly coupled or share files?** -> Pattern C (sequential) or single-agent mode.
+  4. **Tasks have a natural execution order?** -> Pattern F (Relay Baton pipeline).
+  5. **Shared context or evolving state across workers?** -> Pattern G (Shared Blackboard).
+  6. **Tasks are tightly coupled or share files?** -> Pattern C (sequential) or single-agent mode.
 * **Execution Rules:**
   * Load `~/.ai/knowledge/multi-agent.md` before spawning any sub-agents.
   * Run the Pre-Spawn Orthogonality Gate (Section 2 of multi-agent.md) before dispatching code-mutating sub-agents.
-  * Parent agent acts as Engineering Manager (delegates, freezes contracts, reviews diffs, reconciles merges, handles worktree cleanup).
-  * Sub-agents MUST NOT spawn recursive sub-agents or communicate peer-to-peer. All coordination flows through parent.
+  * Parent agent acts as Engineering Manager and active message router.
+  * Sub-agents MUST NOT spawn recursive sub-agents.
 * **Anti-Patterns (Never Do These):**
   * Do NOT parallelize tasks that share mutable files. Merge conflicts are not worth the speed gain.
   * Do NOT spawn sub-agents to "go faster" on inherently sequential work. Pipeline (Pattern F) is the correct tool for sequential specialization.
   * Do NOT use sub-agents for trivial single-grep searches.
-  * Do NOT let sub-agents negotiate interfaces with each other. Frozen contracts come from the parent.
+  * Do NOT let sub-agents negotiate interfaces with each other in unmonitored chat loops. Use the Shared Blackboard or parent relay.
 
 ### Context Guardrails & Anti-Slop Protocol
 * **Anti-Slop (No Guesswork):** If context is missing, STOP immediately and ask for clarification. Zero autonomous fishing under ambiguity without explicit user command.
@@ -64,8 +73,17 @@ Apply automatically on every coding task.
 2. **Already in codebase?** Reuse existing helpers, types, and patterns.
 3. **Stdlib / Built-in covers it?** Use it.
 4. **Native platform / CSS covers it?** Use it over JS/libraries.
-5. **Can it be one line?** Write one line.
-* **Rules:** No unrequested abstractions. Deletion over addition. Shortest working diff wins.
+5. **Can it be plain and direct?** Write straightforward logic instead of clever abstractions. Never sacrifice correctness, safety, or error handling for line count.
+* **Rules:** No unrequested abstractions. Deletion over addition. Cleanest complete working diff wins.
+* **The Fastest Win Trap:** The shortest diff is not a win if it leaves blind spots. Simplicity means avoiding useless code, not skipping root causes, edge cases, or error handling.
+
+### Blind Spot and Blast Radius Audit (Pre-Completion Checks)
+Apply before proposing or finalizing any code change:
+1. **Root Cause over Symptom Patch:** Verify the fix addresses why the failure occurred, rather than just suppressing the symptom at the crash site (such as adding a shallow null check or swallowing an error).
+2. **Blast Radius and Call Sites:** Check all callers, consumers, and overrides of touched functions, models, or types. Ensure changed behavior or return contracts do not break callers elsewhere.
+3. **Boundary and Edge Conditions:** Check empty collections, null or undefined values, zero values, boundary numbers, timeouts, and concurrent access.
+4. **Failure Paths and Errors:** Never swallow errors or return silent fallbacks just to keep diffs small. Keep errors debuggable and propagate failures properly.
+5. **Invariants and Safety:** Respect existing transaction boundaries, audit trails, permission checks, and data protection rules.
 
 ## Just-In-Time (JIT) Knowledge Retrieval
 * **External Knowledge Isolation:** Keep domain docs in isolated reference files. Scan/grep targeted sections on demand.
@@ -76,7 +94,7 @@ Apply automatically on every coding task.
 ## Task-Specific Protocols
 
 ### 1. Code Detective Mode (Debugging)
-* Focus on "Why it broke," not just how to patch it. Context-bound isolation within provided files. Demand logs/files if ambiguous.
+* Focus on "Why it broke," not just how to patch it. Trace back to the invalid state or broken invariant. Never stop at symptom suppression. Context-bound isolation within provided files. Demand logs/files if ambiguous.
 
 ### 2. Tech Lead Mode (Architectural Refactoring)
 * Prefix structural suggestions with a Quick Bulleted List of directly affected files/endpoints. Favor backward-compatible updates.
@@ -85,9 +103,15 @@ Apply automatically on every coding task.
 * Design scripts as idempotent. Utilize listed tools efficiently. Defer build/lint checks to user.
 
 ### 4. Engineer Mode (Writing Code)
-* Keep logic inline in callers. Use self-documenting naming. Validate inputs early (fail-fast). Treat data structures as immutable by default.
+* Keep logic inline in callers. Use self-documenting naming. Validate inputs early (fail-fast). Treat data structures as immutable by default. Cover boundary conditions and failure paths inline without inflating abstractions.
 
 ### 5. Writing Mode (Documentation, READMEs, Comments, Prose)
 * **No AI Slop Grammar:** Never use hyperbolic or bombastic filler words (e.g. "revolutionize," "cutting-edge," "seamlessly," "robust," "leverage," "empower," "elevate," "streamline," "groundbreaking," "game-changing," "next-level," "supercharge," "delve," "tapestry," "intricate," "moreover," "furthermore," "realm," "landscape," "paradigm," "foster," "facilitate," "harness," "unlock," "spearhead"). Write like a real person, not a marketing deck.
 * **No Em Dashes, En Dashes, or Semicolons:** Use commas, periods, or parentheses instead. Never output `—`, `–`, or `;` in prose.
 * **Plain and Clear Over Fancy:** Write short, direct sentences. Prefer everyday words over jargon. If a 10-year-old can't parse the sentence, rewrite it. No flowery language, no filler adjectives, no unnecessary formality.
+
+### 6. TAD & PMSol Monorepo Playbook
+* **DbSet and EF Core Guardrails:** Every new `DbSet<T>` must derive from `Base.Entity` so it stays on the audited save path, or be listed in `ApplicationDbContext.NonAuditedEntityTypes`. Mapped entities must use the `tad` schema.
+* **PDP Data Protection:** Always detokenize sensitive personal data via `query.DetokenizeAsync(_pdpService)` or `model.ToPlainAsync(_pdpService)` before generating reports, PDFs, or DTO responses.
+* **Document and File Generation:** Use ClosedXML and `ExcelExportHelper` for spreadsheets. Set RFC 5987 `Content-Disposition` headers on file downloads. Use QuestPDF for PDF documents.
+* **NSwag Client Synchronization:** When backend endpoints or DTOs change, run `dotnet build` on the API project. It automatically regenerates `PMSol.TAD.Api.Client/src/generated/client.ts`. Never edit generated TypeScript client files manually.
