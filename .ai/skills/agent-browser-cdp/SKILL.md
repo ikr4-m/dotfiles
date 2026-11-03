@@ -5,79 +5,79 @@ description: Connects to the user's active browser via Chrome DevTools Protocol 
 
 # Agent Browser CDP
 
-Tool untuk mengontrol dan membaca browser pengguna secara langsung melalui Chrome DevTools Protocol (CDP). Digunakan untuk debugging frontend, navigasi web application, testing alur pengguna, dan verifikasi visual.
+Control and inspect the user's browser directly via Chrome DevTools Protocol (CDP). Use this for frontend debugging, web app navigation, user flow testing, and visual checks.
 
-## Lokasi Script dan Cara Pemanggilan Dinamis
+## Script Location and Invocation
 
-Script bridge `cdp_agent.py` berada di dalam direktori yang sama dengan file `SKILL.md` ini.
+The bridge script `cdp_agent.py` lives in the same directory as this `SKILL.md` file.
 
-Saat memanggil script, selalu tentukan path script secara dinamis berdasarkan lokasi folder skill ini (misalnya `<SKILL_DIR>/cdp_agent.py`):
+Always call the script using the path to this skill folder (for example `<SKILL_DIR>/cdp_agent.py`):
 
 ```bash
-# Menggunakan uv run (otomatis menginstal playwright jika belum ada di environment)
+# Run with uv (installs playwright automatically if missing)
 uv run <SKILL_DIR>/cdp_agent.py <subcommand> [options]
 
-# Atau jalankan script langsung jika uv ada di PATH
+# Or run the script directly if uv is in your PATH
 <SKILL_DIR>/cdp_agent.py <subcommand> [options]
 ```
 
-Catatan: Ganti `<SKILL_DIR>` dengan path absolut atau relatif ke folder skill ini.
+Note: Replace `<SKILL_DIR>` with the path to this skill folder.
 
 ---
 
-## Prasyarat Browser
+## Browser Setup
 
-Browser (Google Chrome, Brave, Chromium, atau Edge) harus dijalankan dengan port remote debugging aktif:
+Start your browser (Google Chrome, Brave, Chromium, or Edge) with remote debugging enabled:
 
 ```bash
 google-chrome --remote-debugging-port=9222
-# atau
+# or
 brave --remote-debugging-port=9222
 ```
 
-Secara default, script akan tersambung ke `http://localhost:9222`. Untuk mengubah URL target, gunakan opsi `--cdp-url <url>` atau set environment variable `CDP_URL`.
+By default, the script connects to `http://localhost:9222`. To use a different address, pass `--cdp-url <url>` or set the `CDP_URL` environment variable.
 
 ---
 
-## Alur Kerja Rekomendasi untuk Agen
+## Recommended Workflow for Agents
 
-1. **Cek Koneksi dan Tab Aktif:**
-   Jalankan `status` untuk melihat daftar tab terbuka dan memastikan browser terhubung.
-2. **Ambil Snapshot Halaman:**
-   Jalankan `snapshot` untuk membaca Accessibility Tree (AXTree). Tree ini memberikan daftar ringkas elemen UI dan selector yang valid tanpa membuang token untuk tag HTML mentah.
-3. **Lakukan Interaksi (Jika Diperlukan):**
-   Gunakan selector yang diperoleh dari snapshot untuk `click` atau `type`.
-4. **Verifikasi Debugging:**
-   Jalankan `console` untuk memeriksa apakah terjadi runtime error atau unhandled exception di browser.
-5. **Verifikasi Visual:**
-   Jalankan `screenshot` jika ingin memvalidasi tata letak atau perubahan visual komponen.
+1. **Check connection and open tabs:**
+   Run `status` to list open tabs and make sure the browser is connected.
+2. **Take a page snapshot:**
+   Run `snapshot` to read the Accessibility Tree (AXTree). This gives a clean list of UI elements and selector hints without wasting tokens on raw HTML.
+3. **Interact with elements (if needed):**
+   Use selectors from the snapshot to `click` or `type`.
+4. **Inspect console errors:**
+   Run `console` to check for runtime errors or uncaught exceptions.
+5. **Take visual checks:**
+   Run `screenshot` to verify layout or visual UI changes.
 
 ---
 
-## Daftar Perintah CLI
+## CLI Commands
 
 ### 1. `status`
-Mengecek koneksi ke CDP dan menampilkan daftar seluruh tab terbuka.
+Check CDP connection and list all open tabs.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py status
 ```
 
 ### 2. `snapshot`
-Membaca elemen halaman aktif dalam bentuk Accessibility Tree ringkas. Setiap elemen interaktif dilengkapi saran selector Playwright yang siap dipakai.
+Read the active page as a compact Accessibility Tree. Each interactive element includes a ready-to-use Playwright selector hint.
 ```bash
-# Format teks terstruktur (sangat hemat token)
+# Formatted text tree (token efficient)
 uv run <SKILL_DIR>/cdp_agent.py snapshot
 
-# Target tab tertentu berdasarkan index atau URL
+# Target a specific tab by index or URL
 uv run <SKILL_DIR>/cdp_agent.py --tab-index 1 snapshot
 uv run <SKILL_DIR>/cdp_agent.py --tab-url "localhost:3000" snapshot
 
-# Format raw JSON
+# Raw JSON output
 uv run <SKILL_DIR>/cdp_agent.py snapshot --json
 ```
 
 ### 3. `click`
-Melakukan klik pada elemen tertentu menggunakan selector Playwright atau text.
+Click an element using a Playwright selector or text match.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py click 'role=button[name="Submit"]'
 uv run <SKILL_DIR>/cdp_agent.py click 'text=Sign In'
@@ -85,61 +85,61 @@ uv run <SKILL_DIR>/cdp_agent.py click '#login-btn'
 ```
 
 ### 4. `type`
-Mengisi teks ke input form.
+Type text into an input field.
 ```bash
-# Mengisi teks
+# Type text directly
 uv run <SKILL_DIR>/cdp_agent.py type 'role=textbox[name="Email"]' "user@example.com"
 
-# Bersihkan input lama terlebih dahulu dan tekan Enter setelah selesai
+# Clear existing input first and press Enter after typing
 uv run <SKILL_DIR>/cdp_agent.py type 'role=textbox[name="Search"]' "keyword" --clear --press-enter
 ```
 
 ### 5. `press`
-Menekan tombol keyboard tertentu di halaman.
+Press a keyboard key on the page.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py press Enter
 uv run <SKILL_DIR>/cdp_agent.py press Escape
 ```
 
 ### 6. `navigate`
-Mengarahkan tab aktif ke URL baru atau membuka URL di tab baru.
+Navigate the active tab to a new URL or open the URL in a new tab.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py navigate "http://localhost:3000/dashboard"
 uv run <SKILL_DIR>/cdp_agent.py navigate "http://localhost:3000" --new-tab
 ```
 
 ### 7. `screenshot`
-Mengambil tangkapan layar tab aktif dan menyimpannya ke file PNG lokal.
+Capture a screenshot of the active tab and save it to a local PNG file.
 ```bash
-# Simpan ke file sementara otomatis
+# Save to an automatic temporary file
 uv run <SKILL_DIR>/cdp_agent.py screenshot
 
-# Tentukan path dan ambil satu halaman penuh
+# Specify output path and capture the full page
 uv run <SKILL_DIR>/cdp_agent.py screenshot --path /tmp/app_preview.png --full-page
 ```
 
 ### 8. `console`
-Menangkap log console JavaScript, runtime error, dan unhandled exceptions.
+Capture JavaScript console logs, runtime errors, and uncaught exceptions.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py console
 uv run <SKILL_DIR>/cdp_agent.py console --wait-ms 1000
 ```
 
 ### 9. `network`
-Melihat daftar resource jaringan terbaru yang dimuat oleh halaman.
+View recent network requests loaded by the page.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py network
 ```
 
 ### 10. `eval`
-Mengeksekusi kode JavaScript langsung di context halaman dan mengembalikan nilainya.
+Run JavaScript directly in the page context and return the result.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py eval "window.location.href"
 uv run <SKILL_DIR>/cdp_agent.py eval "document.title"
 ```
 
 ### 11. `reload`
-Memuat ulang halaman aktif untuk memicu build baru atau reload data.
+Reload the active page to trigger a fresh build or reload data.
 ```bash
 uv run <SKILL_DIR>/cdp_agent.py reload
 ```
