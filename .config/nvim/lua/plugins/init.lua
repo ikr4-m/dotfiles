@@ -14,7 +14,7 @@ return {
   -- QOL (Quality of Life)
   --------------------------
   "folke/which-key.nvim",
-  require("plugins.qol.blame"),
+  require("plugins.qol.gitsigns"),
   require("plugins.qol.mini_diff"),
   require("plugins.qol.fzf"),
   require("plugins.qol.snacks"),
