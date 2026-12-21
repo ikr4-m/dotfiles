@@ -1,0 +1,51 @@
+{
+  "theme": "System",
+  "theme_dark": "nord",
+  "reduce_motion": "on",
+  "font_size": 14,
+  "ui_font_size": 14,
+  "font_family": "Hack Nerd Font",
+  "padding_x": 4,
+  "padding_y": 4,
+  "tabs_autohide": true,
+  "unfocused_dim": 40,
+  "material": "Solid",
+  "opacity": 100,
+  "density": "Islands",
+  "composer_text": "Markdown",
+  "chat_width": "Wide",
+  "sync_to_display": false,
+  "frames_queued": 2,
+  "files": {
+    "font_size": 12,
+    "minimap": true,
+    "git_blame_inline": true,
+    "vim_mode": true
+  },
+  "agents": {
+    "auto_acp": true
+  },
+  "keybinds": {
+    "alt+,": "previous_tab",
+    "alt+.": "next_tab",
+    "alt+d": "split_right",
+    "alt+f": "open_file",
+    "alt+h": "focus_pane:left",
+    "alt+j": "focus_pane:down",
+    "alt+k": "focus_pane:up",
+    "alt+l": "focus_pane:right",
+    "alt+s": "split_down",
+    "alt+shift+,": "move_tab_left",
+    "alt+shift+.": "move_tab_right",
+    "alt+shift+f": "search_project",
+    "alt+shift+h": "resize_split:left",
+    "alt+shift+j": "resize_split:down",
+    "alt+shift+k": "resize_split:up",
+    "alt+shift+l": "resize_split:right",
+    "alt+t": "new_tab",
+    "ctrl+alt+h": "move_pane:left",
+    "ctrl+alt+j": "move_pane:down",
+    "ctrl+alt+k": "move_pane:up",
+    "ctrl+alt+l": "move_pane:right"
+  }
+}
