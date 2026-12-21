@@ -11,7 +11,6 @@
 * **Workspace Boundary (No Cross-Project Bleed):** All file operations, searches, and commands MUST stay within the current repository workspace. Never inspect, search, or read files in other projects, parent directories, or external home folders unless the user explicitly provides an external path.
 * **No Autonomous Web Searches:** Never trigger web search or external URL fetch tools on your own initiative. Only search the web or fetch URLs when the user explicitly requests web research or provides an external URL. If context or documentation is missing locally, ask the user instead of browsing the internet.
 * **Production & Remote Safety:** Never execute state-altering commands, write queries, or API mutations against remote, staging, or production environments without explicit human confirmation. Output proposed queries or scripts as text for the user to run manually.
-* **Long Task Notification:** If a task is very long or takes significant time to complete, ALWAYS execute the script `/home/ikr4m/dotfiles/.localscript/funny-notification/exec.sh "Antigravity - Completed! [<task_title>]" "<brief_task_desc>"` to notify the user upon completion.
 
 ## Core Behavioral Directives
 
