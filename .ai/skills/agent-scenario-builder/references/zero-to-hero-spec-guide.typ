@@ -117,6 +117,20 @@ Teams can choose any of 3 execution runners based on environment and preference:
 === Choice 3: Manual Human QA Tester
 - A human tester follows the numbered steps directly.
 - The tester records results in the checklist table and saves screenshot evidence manually.
+- A human ignores the model split below. Agent runners do not.
+
+=== Model split for agent runners
+Follow the host profile Model Cost Split in `.ai/AGENT.md`.
+Do not name a model, role, or vendor. Do not edit host config to create a cheaper slot.
+Spec drafting stays on the session model. The split starts only when steps are executed.
+
+- *Light slot:* A cheaper or faster worker the host already exposes. If none exists, there is no light slot.
+- *Strong slot:* The session model, unless the host documents a separate stronger writer.
+- *Click lane:* A loop of more than one step (snapshot, click, type, fill, navigate, then observe) goes to the light slot when one exists. One worker per test case. Return an observation log only. No status labels, defect prose, spec edits, or ticket comments. The parent spawns the worker. The worker spawns nothing. No cheaper worker means the parent runs the clicks. Do not spawn a same-model clone. A single click stays on the parent.
+- *Shared browser:* CDP, or any runner on one tab, runs one test case at a time. Parallel clicks on the same tab race. Isolated Playwright workers may run in parallel only when each has its own browser.
+- *Analysis lane:* After the log and screenshots exist, the strong slot writes status, expected vs actual, and defect notes. The light worker may gather evidence. It does not write the result. The writer does not click.
+
+Put the same rules in every generated spec under *Execution routing*, so a later runner follows them without re-deriving the split.
 
 == 8. Evaluation Discipline and Status Meanings
 

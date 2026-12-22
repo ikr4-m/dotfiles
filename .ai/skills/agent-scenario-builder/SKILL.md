@@ -1,6 +1,6 @@
 ---
 name: agent-scenario-builder
-description: Generates manual QA test cases and regression suites for human testers and automation agents from tickets, PR diffs, or visual snapshots. Implements the Zero-to-Hero testing pipeline with Playwright worker, CDP protocol, and manual QA runner options.
+description: Generates manual QA test cases and regression suites for human testers and automation agents from tickets, PR diffs, or visual snapshots. Implements the Zero-to-Hero testing pipeline with Playwright worker, CDP protocol, and manual QA runner options. When an agent runs a spec, a multi-step click loop uses the host light slot when one exists, and only the written analysis stays on the strong slot.
 ---
 
 # Agent Scenario Builder
@@ -36,6 +36,7 @@ Always collect 4 key inputs from the user or workspace before drafting:
    - **Isolated Playwright Worker**: Dedicated Chromium browser instance running in an isolated process.
    - **CDP Protocol with Playwright**: Attaches Playwright to an already running browser on port 9222. Reuses active session cookies and allows accessibility tree inspection.
    - **Manual Human QA**: Human tester following step-by-step instructions with verification checklists.
+   - When the runner is an agent, follow [Execution Model Split](#9-execution-model-split). That section applies the host profile Model Cost Split. It does not name a model.
 4. **Special Directives**:
    - Scope locks, fresh data recipes, and screenshot requirements.
 
@@ -227,5 +228,76 @@ Format every generated test specification with the following sections:
 |---|---|---|---|---|
 | TC-1 | AC-1 | Role assignment | Pending | Fresh account used |
 
+### Execution Routing
+Include this block in every generated spec so a later runner follows the split without re-deriving it:
+
+- Follow the host profile Model Cost Split (`.ai/AGENT.md`). Do not name a model, role, or vendor.
+- A click loop of more than one step uses the light slot when the host already has a cheaper worker. The worker returns what the screen showed. It does not assign a status or write defect prose.
+- No cheaper worker means the parent runs the clicks. Do not spawn a same-model clone.
+- A single click stays on the parent.
+- Status, expected vs actual, and defect prose stay on the strong slot. The strong slot does not click.
+- One shared browser: one test case at a time.
+
+A manual QA spec still includes the block, and notes that a human ignores the model split.
+
 ### Teardown
 - Instructions to reset roles, clean up test records, and log out sessions.
+
+---
+
+## 9. Execution Model Split
+
+When an agent runs a spec, apply the host profile Model Cost Split in `.ai/AGENT.md`.
+Do not invent a model id, role alias, or vendor name.
+Do not edit host config to create a cheaper slot.
+Manual human QA ignores this split.
+Spec drafting stays on the session model. This split starts only when steps are executed.
+
+Two slots, and only if the host already has them:
+- The light slot is a cheaper or faster worker the host already exposes.
+- The strong slot is the session model, unless the host documents a separate stronger writer.
+
+### Click lane (light slot)
+
+A click loop is more than one step of snapshot, click, type, fill, navigate, then observe.
+Send that loop to the light slot when one exists.
+One worker per test case.
+The parent spawns it. The worker does not spawn another worker.
+
+The worker only performs physical steps:
+- Snapshot, click, type, select, navigate, screenshot, console, and network.
+- CDP: run `cdp_agent.py` from the `agent-browser-cdp` skill. Put the script path and the exact steps in the task. The child has no chat history.
+- Isolated Playwright: the worker's own browser. Do not attach to port 9222.
+
+Return an observation log only.
+Forbidden in this lane: status labels, defect prose, spec edits, and ticket comments.
+
+```text
+TC-1 step 1.2
+action: clicked Save
+saw: success banner "Role saved", badge "Learning Agent"
+screenshot: TC1-step1.2-role-assigned.png
+console: none
+blocker: none
+```
+
+If the host has no cheaper worker, the parent runs the clicks.
+Do not spawn another agent on the same model.
+A single click stays on the parent. That is not a delegation.
+
+One shared browser (CDP, or any runner on one tab) runs click workers one test case at a time.
+Parallel clicks on the same tab race.
+Isolated Playwright workers may run in parallel only when each has its own browser.
+
+### Analysis lane (strong slot)
+
+Write the analysis only after the observation log and screenshots exist:
+- Status labels from section 6.
+- Expected vs actual.
+- Defect reproduction notes.
+- Checklist updates.
+
+The strong slot writes that text.
+The light worker may gather the evidence. It does not produce the written result.
+The strong slot does not click, type, navigate, or take screenshots.
+It reads the log and the screenshot files.

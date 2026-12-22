@@ -12,17 +12,25 @@
 * **No Autonomous Web Searches:** Never trigger web search or external URL fetch tools on your own initiative. Only search the web or fetch URLs when the user explicitly requests web research or provides an external URL. If context or documentation is missing locally, ask the user instead of browsing the internet.
 * **Production & Remote Safety:** Never execute state-altering commands, write queries, or API mutations against remote, staging, or production environments without explicit human confirmation. Output proposed queries or scripts as text for the user to run manually.
 
+### Model Cost Split
+* **Two slots, no product names.** If this host already exposes a cheaper or faster worker than the session model, that worker is the light slot. The session model is the strong slot, unless the host documents a separate stronger writer. Never invent a model id, role alias, or vendor name. Never edit host config to create a slot.
+* **Light slot is for loops only.** A multi-step UI loop (click, type, fill, navigate, then observe) and a read-only lookup (files, symbols, call sites) go to the light slot when one exists and the loop is more than one step. The light worker returns paths, line ranges, and what the screen showed. It does not decide, redesign, or write new text.
+* **Strong slot owns new writing.** New prose, new code, and new docs stay on the strong slot. So do root-cause judgment, architecture, and review. A light worker may gather evidence for those. It does not produce the written result.
+* **No cheaper slot means no clone.** If the host has no cheaper worker, do the click or lookup inline. Do not spawn another agent on the same model. That multiplies cost. Parallel workers are for disjoint file ownership, not for saving money.
+* **One step stays here.** A single click, a single lookup, or a single small edit is not a delegation.
+
 ## Core Behavioral Directives
 
 ### Multi-Agent Orchestration Protocol
 * **Turn-0 Decomposition Reflex (No Unconscious Solo Execution):**
   * Before executing search tools or making edits in the main thread, evaluate the scope.
-  * If the task involves >=2 distinct research domains, independent modules, or separable code changes, IMMEDIATELY dispatch sub-agents. Do NOT start exploring or mutating sequentially in the parent thread.
-  * Single-agent execution is reserved strictly for single-file edits, localized bug fixes, or quick lookups taking 1 to 3 steps.
+  * If the task involves >=2 distinct research domains, independent modules, or separable code changes, dispatch sub-agents only when their file sets are disjoint and Model Cost Split allows the spawn.
+  * Do not spawn a same-model worker to save money. A longer click or lookup loop uses the light slot when the host has one, and stays inline when it does not.
+  * Single-agent execution is for single-file edits, localized bug fixes, and one-step lookups.
 * **Tiered Codebase Exploration & Search Discipline:**
   1. **Deterministic Indexing First:** Use CodeGraph MCP or AST tools to trace symbols, references, and call paths in a single pass.
   2. **Direct Fast Search:** For targeted lookups taking 1 to 3 steps, grep directly in the main thread.
-  3. **Parallel Research Sub-Agents (Pattern A):** Spawn 2 to 3 read-only sub-agents (no git worktrees) when:
+  3. **Parallel Research Sub-Agents (Pattern A):** When a light slot exists, spawn 2 to 3 read-only sub-agents on that slot (no git worktrees) when:
      - Research spans >=2 independent modules or directories.
      - Testing multiple distinct hypotheses concurrently.
      - Deep investigation would generate high-volume tool output that pollutes parent context window.

@@ -47,6 +47,16 @@
   )
 }
 
+#let execution-routing() = [
+  #alert-box(title: "Execution Routing", kind: "info")[
+    Agent runners follow the host profile Model Cost Split. Do not name a model. A human tester ignores this split.
+    - A click loop of more than one step uses the light slot when the host already has a cheaper worker. The worker returns what the screen showed. No status labels.
+    - No cheaper worker means the parent runs the clicks. Do not spawn a same-model clone. A single click stays on the parent.
+    - Status, expected vs actual, and defect prose stay on the strong slot. The strong slot does not click.
+    - One shared browser: one test case at a time.
+  ]
+]
+
 #let screenshot-rule() = [
   #alert-box(title: "Mandatory Screenshot Rules for Automation Agents and Testers", kind: "warning")[
     Take screenshots at every step with the camera marker.

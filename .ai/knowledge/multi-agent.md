@@ -38,7 +38,7 @@ Before launching parallel sub-agents with worktrees, the parent MUST pass this c
 For exploring multiple independent codebase modules or comparing architectural options.
 
 1. **Partition Query:** Split research into distinct, non-overlapping domains.
-2. **Invoke Sub-Agents:** Launch parallel sub-agents (`research` or `self`) with specific target scope.
+2. **Invoke Sub-Agents:** When a light slot exists, launch parallel research sub-agents on that slot with a specific target scope. If no light slot exists, do the lookup inline.
 3. **Synthesize:** Collect sub-agent findings into parent context, summarize cleanly for user.
 
 ### Pattern B: Isolated Feature / Refactoring Swarm (Git Worktrees)
@@ -102,7 +102,7 @@ Use this when the orthogonality gate fails on "Interface Freeze" but passes on "
 ### Pattern E: Scout Pre-Computation Phase
 For complex or unfamiliar codebases where the parent cannot confidently assess orthogonality from surface-level analysis.
 
-1. **Spawn Scout:** Launch a single, time-boxed `research` sub-agent (use `flash` model) with a strict directive:
+1. **Spawn Scout:** If the host has a light slot, launch one time-boxed research sub-agent on that slot. If it does not, do the lookup inline. Directive:
    - Map which files each proposed subtask would touch
    - Identify shared dependencies, imports, and cross-module calls
    - Flag any hidden coupling (shared global state, config files, database migrations)
@@ -124,7 +124,7 @@ Instead of parallel worktrees, structure execution as an assembly line where eac
    - Agent A commits its work.
    - Parent verifies the commit.
    - Parent dispatches Agent B with the committed state as its starting point.
-3. **Specialization:** Each agent in the pipeline can use a different model suited to its phase (e.g., `flash` for scaffolding, `pro` for complex implementation).
+3. **Specialization:** Mechanical scaffolding uses the host's light slot when one exists. New code stays on the strong slot. Do not name a model the host did not expose.
 4. **When to Use:** Prefer this over Pattern B when tasks have a clear execution order and each phase produces artifacts the next phase consumes.
 
 ### Pattern G: Shared Blackboard Architecture (Cross-Agent Knowledge Bus)
@@ -152,7 +152,7 @@ When multiple sub-agents complete parallel work (Pattern B), the merge phase is 
 
 ### Integrator Workflow
 1. **Trigger:** Parent detects that 2+ worktrees have completed and their branches are ready to merge.
-2. **Spawn Integrator:** Launch a `self` sub-agent (use `pro` model) with:
+2. **Spawn Integrator:** Launch an integrator on the strong slot with:
    - List of all branches to merge (in order of dependency)
    - The frozen interface contracts from Pattern D
    - Instructions to resolve conflicts, run cross-branch tests, and fix integration edge cases
@@ -202,9 +202,7 @@ Beacons flow through the parent, not peer-to-peer. The parent maintains full arc
 ## 7. Sub-Agent Constraints & Best Practices
 
 - **Verifiable Reporting:** Sub-agents MUST return a structured, verifiable report of their actions and findings to the parent orchestrator upon completion. The orchestrator must be able to validate this report (e.g., checking diffs, running tests, or reviewing specific file modifications) before accepting the work.
-- **Model Selection:** When invoking sub-agents, explicitly select the appropriate model based on task complexity:
-  - **Lightweight Tasks:** Use the `flash` model (light, but capable) for straightforward tasks such as quick research, basic file reads, or simple file edits. Avoid `flash_lite` unless the task is extremely trivial.
-  - **Heavy / Thinking Tasks:** Use the `pro` model for complex tasks that require deep reasoning, large refactors, architectural planning, or tricky debugging.
+- **Model Selection:** Follow Model Cost Split in the agent profile. The light slot, when the host already has one, is for multi-step UI loops and read-only lookup. The strong slot owns new prose, new code, new docs, and judgment. Never invent a model id, role alias, or vendor name. If no cheaper slot exists, do the click or lookup inline. Do not spawn a same-model clone.
 - **Workspace Isolation Modes:**
   - For lightweight or medium tasks, prefer the platform native workspace isolation (`Workspace: 'branch'` or `'share'` in `invoke_subagent`). This eliminates the friction of manual git worktree bash commands.
   - For complex multi-branch integrations involving distinct git histories, use manual git worktrees (`.git_worktrees/<name>`).
