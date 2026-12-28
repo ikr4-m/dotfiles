@@ -1,263 +1,76 @@
-// This config is in the KDL format: https://kdl.dev
-// "/-" comments out the following node.
-// Check the wiki for a full description of the configuration:
-// https://niri-wm.github.io/niri/Configuration:-Introduction
+// Niri: https://niri-wm.github.io/niri/Configuration:-Introduction
+// Noctalia on niri: https://docs.noctalia.dev/noctalia/compositor-settings/niri/
+// Noctalia IPC: https://docs.noctalia.dev/noctalia/ipc/
+// Screenshots: https://docs.noctalia.dev/noctalia/desktop/screenshots/
+// Lock screen: https://docs.noctalia.dev/noctalia/lockscreen/
 
-// Input device configuration.
-// Find the full list of options on the wiki:
-// https://niri-wm.github.io/niri/Configuration:-Input
+// Input: https://niri-wm.github.io/niri/Configuration:-Input
+// Empty xkb fetches the layout from org.freedesktop.locale1.
 input {
     keyboard {
         xkb {
-            // You can set rules, model, layout, variant and options.
-            // For more information, see xkeyboard-config(7).
-
-            // For example:
-            // layout "us,ru"
-            // options "grp:win_space_toggle,compose:ralt,ctrl:nocaps"
-
-            // If this section is empty, niri will fetch xkb settings
-            // from org.freedesktop.locale1. You can control these using
-            // localectl set-x11-keymap.
         }
 
         repeat-delay 300
         repeat-rate 60
     }
 
-    // Next sections include libinput settings.
-    // Omitting settings disables them, or leaves them at their default values.
-    // All commented-out settings here are examples, not defaults.
     touchpad {
-        // off
         tap
-        // dwt
-        // dwtp
-        // drag false
-        // drag-lock
         natural-scroll
-        // accel-speed 0.2
-        // accel-profile "flat"
-        // scroll-method "two-finger"
-        // disabled-on-external-mouse
-    }
-
-    mouse {
-        // off
-        // natural-scroll
-        // accel-speed 0.2
-        // accel-profile "flat"
-        // scroll-method "no-scroll"
-    }
-
-    trackpoint {
-        // off
-        // natural-scroll
-        // accel-speed 0.2
-        // accel-profile "flat"
-        // scroll-method "on-button-down"
-        // scroll-button 273
-        // scroll-button-lock
-        // middle-emulation
     }
 }
 
-// You can configure outputs by their name, which you can find
-// by running `niri msg outputs` while inside a niri instance.
-// The built-in laptop monitor is usually called "eDP-1".
-// Find more information on the wiki:
-// https://niri-wm.github.io/niri/Configuration:-Outputs
-// Main monitor: Lenovo Thinkpad L13 Gen 3
+// Outputs: https://niri-wm.github.io/niri/Configuration:-Outputs
+// Lenovo ThinkPad L13 Gen 3 internal panel.
 output "eDP-1" {
-    // Uncomment this line to disable this output.
-    // off
-
-    // Resolution and, optionally, refresh rate of the output.
-    // The format is "<width>x<height>" or "<width>x<height>@<refresh rate>".
-    // If the refresh rate is omitted, niri will pick the highest refresh rate
-    // for the resolution.
-    // If the mode is omitted altogether or is invalid, niri will pick one automatically.
-    // Run `niri msg outputs` while inside a niri instance to list all outputs and their modes.
     mode "1920x1080@59.999"
-
-    // You can use integer or fractional scale, for example use 1.5 for 150% scale.
     scale 1
-
-    // Transform allows to rotate the output counter-clockwise, valid values are:
-    // normal, 90, 180, 270, flipped, flipped-90, flipped-180 and flipped-270.
     transform "normal"
-
-    // Position of the output in the global coordinate space.
-    // This affects directional monitor actions like "focus-monitor-left", and cursor movement.
-    // The cursor can only move between directly adjacent outputs.
-    // Output scale and rotation has to be taken into account for positioning:
-    // outputs are sized in logical, or scaled, pixels.
-    // For example, a 3840×2160 output with scale 2.0 will have a logical size of 1920×1080,
-    // so to put another output directly adjacent to it on the right, set its x to 1920.
-    // If the position is unset or results in an overlap, the output is instead placed
-    // automatically.
-    //position x=1280 y=0
 }
 
-// Settings that influence how windows are positioned and sized.
-// Find more information on the wiki:
-// https://niri-wm.github.io/niri/Configuration:-Layout
+// Layout: https://niri-wm.github.io/niri/Configuration:-Layout
+// Gaps are 8, not niri's 16, so the scrollable layout stays usable.
 layout {
-    // Plasma tiling padding is 4. 8 keeps the scrollable layout usable
-    // without the default 16px gaps.
     gaps 8
-
-    // When to center a column when changing focus, options are:
-    // - "never", default behavior, focusing an off-screen column will keep at the left
-    //   or right edge of the screen.
-    // - "always", the focused column will always be centered.
-    // - "on-overflow", focusing a column will center it if it doesn't fit
-    //   together with the previously focused column.
     center-focused-column "never"
 
-    // You can customize the widths that "switch-preset-column-width" (Mod+R) toggles between.
     preset-column-widths {
-        // Proportion sets the width as a fraction of the output width, taking gaps into account.
-        // For example, you can perfectly fit four windows sized "proportion 0.25" on an output.
-        // The default preset widths are 1/3, 1/2 and 2/3 of the output.
         proportion 0.33333
         proportion 0.5
         proportion 0.66667
-
-        // Fixed sets the width in logical pixels exactly.
-        // fixed 1920
     }
 
-    // You can also customize the heights that "switch-preset-window-height" (Mod+Ctrl+Shift+R) toggles between.
-    // preset-window-heights { }
-
-    // You can change the default width of the new windows.
     default-column-width { proportion 0.5; }
-    // If you leave the brackets empty, the windows themselves will decide their initial width.
-    // default-column-width {}
 
-    // By default focus ring and border are rendered as a solid background rectangle
-    // behind windows. That is, they will show up through semitransparent windows.
-    // This is because windows using client-side decorations can have an arbitrary shape.
-    //
-    // If you don't like that, you should uncomment `prefer-no-csd` below.
-    // Niri will draw focus ring and border *around* windows that agree to omit their
-    // client-side decorations.
-    //
-    // Alternatively, you can override it with a window rule called
-    // `draw-border-with-background`.
-
-    // You can change how the focus ring looks.
+    // Breeze DecorationFocus (#3daee9), thinner than niri's 4px ring.
     focus-ring {
-        // Uncomment this line to disable the focus ring.
-        // off
-
-        // Breeze highlight is a thin ring, not niri's default 4px band.
         width 2
-
-        // Colors can be set in a variety of ways:
-        // - CSS named colors: "red"
-        // - RGB hex: "#rgb", "#rgba", "#rrggbb", "#rrggbbaa"
-        // - CSS-like notation: "rgb(255, 127, 0)", rgba(), hsl() and a few others.
-
-        // Breeze DecorationFocus from kdeglobals: 61,174,233.
         active-color "#3daee9"
-
-        // Color of the ring on inactive monitors.
-        //
-        // The focus ring only draws around the active window, so the only place
-        // where you can see its inactive-color is on other monitors.
         inactive-color "#505050"
-
-        // You can also use gradients. They take precedence over solid colors.
-        // Gradients are rendered the same as CSS linear-gradient(angle, from, to).
-        // The angle is the same as in linear-gradient, and is optional,
-        // defaulting to 180 (top-to-bottom gradient).
-        // You can use any CSS linear-gradient tool on the web to set these up.
-        // Changing the color space is also supported, check the wiki for more info.
-        //
-        // active-gradient from="#80c8ff" to="#c7ff7f" angle=45
-
-        // You can also color the gradient relative to the entire view
-        // of the workspace, rather than relative to just the window itself.
-        // To do that, set relative-to="workspace-view".
-        //
-        // inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
     }
 
-    // You can also add a border. It's similar to the focus ring, but always visible.
     border {
-        // The settings are the same as for the focus ring.
-        // If you enable the border, you probably want to disable the focus ring.
         off
-
         width 4
         active-color "#ffc87f"
         inactive-color "#505050"
-
-        // Color of the border around windows that request your attention.
         urgent-color "#9b0000"
-
-        // Gradients can use a few different interpolation color spaces.
-        // For example, this is a pastel rainbow gradient via in="oklch longer hue".
-        //
-        // active-gradient from="#e5989b" to="#ffb4a2" angle=45 relative-to="workspace-view" in="oklch longer hue"
-
-        // inactive-gradient from="#505050" to="#808080" angle=45 relative-to="workspace-view"
     }
 
-    // You can enable drop shadows for windows.
+    // Soft shadow, closer to KWin than niri's flat ring.
     shadow {
-        // Soft drop shadow, closer to KWin than a flat focus ring.
         on
-
-        // By default, the shadow draws only around its window, and not behind it.
-        // Uncomment this setting to make the shadow draw behind its window.
-        //
-        // Note that niri has no way of knowing about the CSD window corner
-        // radius. It has to assume that windows have square corners, leading to
-        // shadow artifacts inside the CSD rounded corners. This setting fixes
-        // those artifacts.
-        //
-        // However, instead you may want to set prefer-no-csd and/or
-        // geometry-corner-radius. Then, niri will know the corner radius and
-        // draw the shadow correctly, without having to draw it behind the
-        // window. These will also remove client-side shadows if the window
-        // draws any.
-        //
-        // draw-behind-window true
-
-        // You can change how shadows look. The values below are in logical
-        // pixels and match the CSS box-shadow properties.
-
-        // Softness controls the shadow blur radius.
         softness 30
-
-        // Spread expands the shadow.
         spread 5
-
-        // Offset moves the shadow relative to the window.
         offset x=0 y=5
-
-        // You can also change the shadow color and opacity.
         color "#0007"
-    }
-
-    // Struts shrink the area occupied by windows, similarly to layer-shell panels.
-    // You can think of them as a kind of outer gaps. They are set in logical pixels.
-    // Left and right struts will cause the next window to the side to always be visible.
-    // Top and bottom struts will simply add outer gaps in addition to the area occupied by
-    // layer-shell panels and regular gaps.
-    struts {
-        // left 64
-        // right 64
-        // top 64
-        // bottom 64
     }
 }
 
-// Qt apps pick up Breeze and the KDE file dialogs. Session stays niri so
-// this does not start KWin.
+// Qt file dialogs and Breeze, without starting KWin.
+// XDG_CURRENT_DESKTOP stays KDE for apps only. The portal service still
+// sees the session as niri: https://niri-wm.github.io/niri/Screencasting.html
 environment {
     XDG_CURRENT_DESKTOP "KDE"
     XDG_SESSION_DESKTOP "niri"
@@ -265,8 +78,9 @@ environment {
     QT_QPA_PLATFORMTHEME "kde"
 }
 
-// Noctalia is the shell. PowerDevil owns idle, lid, profiles, and suspend.
-// Do not start plasmashell or kwin; they fight niri for the session.
+// Noctalia is the shell. Do not start plasmashell or kwin.
+// PowerDevil is intentionally not started.
+// KWallet unlock: https://niri-wm.github.io/niri/Example-systemd-Setup.html
 spawn-at-startup "noctalia"
 spawn-at-startup "/usr/lib/org_kde_powerdevil"
 spawn-at-startup "/usr/lib/polkit-kde-authentication-agent-1"
@@ -281,37 +95,31 @@ hotkey-overlay {
     skip-at-startup
 }
 
-// Animation settings.
 animations {
-    // Empty, kayak perasaan
 }
 
-// Global window rule
 window-rule {
     clip-to-geometry true
 }
 
-// Work around WezTerm's initial configure bug by setting an empty default-column-width.
+// WezTerm's first configure is wrong if niri assigns a column width.
 window-rule {
-    // This regular expression is intentionally made as specific as possible,
-    // since this is the default config, and we want no false positives.
-    // You can get away with just app-id="wezterm" if you want.
     match app-id=r#"^org\.wezfurlong\.wezterm$"#
     default-column-width {}
 }
 
-// Open the Firefox picture-in-picture player as floating by default.
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
 }
 
-// Make it floating for all noctalia
+// Settings and dialogs. https://docs.noctalia.dev/noctalia/compositor-settings/niri/
 window-rule {
     match app-id="dev.noctalia.Noctalia"
     open-floating true
 }
 
+// Binds: https://niri-wm.github.io/niri/Configuration:-Key-Bindings.html
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
@@ -325,7 +133,7 @@ binds {
     Super+Alt+K hotkey-overlay-title="Next Keyboard Layout" { switch-layout "next"; }
     Super+Alt+L hotkey-overlay-title="Previous Keyboard Layout" { switch-layout "prev"; }
 
-    // Noctalia draws the OSD. PowerDevil still owns idle dim, lid, and suspend.
+    // OSD and media: https://docs.noctalia.dev/noctalia/ipc/media-and-ui/
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
     XF86AudioMute        allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
@@ -336,10 +144,11 @@ binds {
     XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
     XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
 
-    // Example brightness key mappings for brightnessctl.
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "noctalia msg brightness-up"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh "noctalia msg brightness-down"; }
-    // Sleep / Hibernate keys, and Meta+B cycles the power profile.
+
+    // Sleep still goes through PowerDevil so lid and idle policy stay there.
+    // https://docs.noctalia.dev/noctalia/lockscreen/
     XF86Sleep allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
     XF86Suspend allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
     XF86Hibernate allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToDisk"; }
@@ -348,11 +157,10 @@ binds {
     Mod+W repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
     Alt+F4 repeat=false hotkey-overlay-title="Close Window" { close-window; }
 
-    // Noctalia holds the overlay while the keys are down.
+    // hold keeps the switcher open until the keys are released.
     Alt+Tab hotkey-overlay-title="Switch Windows" { spawn-sh "noctalia msg window-switcher hold"; }
     Alt+Shift+Tab hotkey-overlay-title="Switch Windows Back" { spawn-sh "noctalia msg window-switcher hold all reverse"; }
 
-    // Workspace typeshit
     Mod+Left  { focus-column-left; }
     Mod+Down  { focus-window-down; }
     Mod+Up    { focus-window-up; }
@@ -444,15 +252,10 @@ binds {
 
     Mod+BracketLeft  { consume-or-expel-window-left; }
     Mod+BracketRight { consume-or-expel-window-right; }
-
-    // Consume one window from the right to the bottom of the focused column.
     Mod+Comma  { consume-window-into-column; }
-    // Expel the bottom window from the focused column to the right.
     Mod+Period { expel-window-from-column; }
 
-    // Cycle through widths set in preset-column-widths.
     Mod+R { switch-preset-column-width; }
-    // Cycling through the presets in reverse order is also possible.
     Mod+Shift+R { switch-preset-column-width-back; }
     Mod+Ctrl+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }
@@ -464,40 +267,28 @@ binds {
     Mod+C { center-column; }
     Mod+Ctrl+C { center-visible-columns; }
 
-    // Finer width adjustments.
-    // This command can also:
-    // * set width in pixels: "1000"
-    // * adjust width in pixels: "-5" or "+5"
-    // * set width as a percentage of screen width: "25%"
-    // * adjust width as a percentage of screen width: "-10%" or "+10%"
-    // Pixel sizes use logical, or scaled, pixels. I.e. on an output with scale 2.0,
-    // set-column-width "100" will make the column occupy 200 physical screen pixels.
     Mod+Minus { set-column-width "-10%"; }
     Mod+Equal { set-column-width "+10%"; }
-
-    // Finer height adjustments when in column with other windows.
     Mod+Shift+Minus { set-window-height "-10%"; }
     Mod+Shift+Equal { set-window-height "+10%"; }
 
-    // Meta+V is Plasma's clipboard popup. Floating toggle moved to Mod+Alt+V.
+    // Meta+V is Plasma's clipboard popup. Floating toggle is Mod+Alt+V.
     Mod+V hotkey-overlay-title="Clipboard" { spawn-sh "noctalia msg panel-toggle clipboard"; }
     Mod+Alt+V { toggle-window-floating; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
 
-    // Screenshot
+    // https://docs.noctalia.dev/noctalia/ipc/media-and-ui/#screenshots
     Print repeat=false hotkey-overlay-title="Screenshot" { spawn-sh "noctalia msg screenshot-region"; }
     Ctrl+Shift+S repeat=false hotkey-overlay-title="Screenshot" { spawn-sh "noctalia msg screenshot-region"; }
     Super+S repeat=false hotkey-overlay-title="Screenshot Full Screen" { spawn-sh "noctalia msg screenshot-fullscreen"; }
     Super+Print repeat=false hotkey-overlay-title="Screenshot Full Screen" { spawn-sh "noctalia msg screenshot-fullscreen"; }
 
-    // System Monitor
     Mod+Escape hotkey-overlay-title="System Monitor" { spawn "plasma-systemmonitor"; }
+    // Escape hatch if an app grabs keyboard shortcuts.
     Mod+Shift+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
-    // Log out
     Mod+Shift+E hotkey-overlay-title="Log Out" { spawn-sh "noctalia msg session logout"; }
     Ctrl+Alt+Delete hotkey-overlay-title="Log Out" { spawn-sh "noctalia msg session logout"; }
 
-    // Powers off the monitors. To turn them back on, do any input like
     Mod+Shift+P { power-off-monitors; }
 }
