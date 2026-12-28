@@ -41,7 +41,6 @@ config.term = "xterm-256color"
 --- Set Pwsh as the default on Windows
 -- config.default_prog = { 'powershell.exe' }
 
-config.enable_wayland = false
 config.window_decorations = "NONE"
 
 config.window_padding = {

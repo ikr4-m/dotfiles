@@ -21,8 +21,8 @@ input {
             // localectl set-x11-keymap.
         }
 
-        // Enable numlock on startup, omitting this setting disables it.
-        numlock
+        repeat-delay 300
+        repeat-rate 60
     }
 
     // Next sections include libinput settings.
@@ -60,13 +60,6 @@ input {
         // scroll-button-lock
         // middle-emulation
     }
-
-    // Uncomment this to make the mouse warp to the center of newly focused windows.
-    // warp-mouse-to-focus
-
-    // Focus windows and outputs automatically when moving the mouse into them.
-    // Setting max-scroll-amount="0%" makes it work only on windows already fully on screen.
-    // focus-follows-mouse max-scroll-amount="0%"
 }
 
 // You can configure outputs by their name, which you can find
@@ -263,11 +256,6 @@ layout {
     }
 }
 
-// Add lines like this to spawn processes at startup.
-// Note that running niri as a session supports xdg-desktop-autostart,
-// which may be more convenient to use.
-// See the binds section below for more spawn examples.
-
 // Qt apps pick up Breeze and the KDE file dialogs. Session stays niri so
 // this does not start KWin.
 environment {
@@ -282,52 +270,28 @@ environment {
 spawn-at-startup "noctalia"
 spawn-at-startup "/usr/lib/org_kde_powerdevil"
 spawn-at-startup "/usr/lib/polkit-kde-authentication-agent-1"
+spawn-at-startup "/usr/lib/pam_kwallet_init"
 
 // Lets Noctalia raise windows and activate notification actions.
 debug {
     honor-xdg-activation-with-invalid-serial
 }
 
-// To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
-// spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
-
 hotkey-overlay {
-    // Uncomment this line to disable the "Important Hotkeys" pop-up at startup.
-    // skip-at-startup
+    skip-at-startup
 }
-
-// Uncomment this line to ask the clients to omit their client-side decorations if possible.
-// If the client will specifically ask for CSD, the request will be honored.
-// Additionally, clients will be informed that they are tiled, removing some client-side rounded corners.
-// This option will also fix border/focus ring drawing behind some semitransparent windows.
-// After enabling or disabling this, you need to restart the apps for this to take effect.
-// prefer-no-csd
-
-// You can change the path where screenshots are saved.
-// A ~ at the front will be expanded to the home directory.
-// The path is formatted with strftime(3) to give you the screenshot date and time.
-screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
-
-// You can also set this to null to disable saving screenshots to disk.
-// screenshot-path null
 
 // Animation settings.
-// The wiki explains how to configure individual animations:
-// https://niri-wm.github.io/niri/Configuration:-Animations
 animations {
-    // Uncomment to turn off all animations.
-    // off
-
-    // Slow down all animations by this factor. Values below 1 speed them up instead.
-    // slowdown 3.0
+    // Empty, kayak perasaan
 }
 
-// Window rules let you adjust behavior for individual windows.
-// Find more information on the wiki:
-// https://niri-wm.github.io/niri/Configuration:-Window-Rules
+// Global window rule
+window-rule {
+    clip-to-geometry true
+}
 
-// Work around WezTerm's initial configure bug
-// by setting an empty default-column-width.
+// Work around WezTerm's initial configure bug by setting an empty default-column-width.
 window-rule {
     // This regular expression is intentionally made as specific as possible,
     // since this is the default config, and we want no false positives.
@@ -338,32 +302,11 @@ window-rule {
 
 // Open the Firefox picture-in-picture player as floating by default.
 window-rule {
-    // This app-id regular expression will work for both:
-    // - host Firefox (app-id is "firefox")
-    // - Flatpak Firefox (app-id is "org.mozilla.firefox")
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
 }
 
-// Example: block out two password managers from screen capture.
-// (This example rule is commented out with a "/-" in front.)
-/-window-rule {
-    match app-id=r#"^org\.keepassxc\.KeePassXC$"#
-    match app-id=r#"^org\.gnome\.World\.Secrets$"#
-
-    block-out-from "screen-capture"
-
-    // Use this instead if you want them visible on third-party screenshot tools.
-    // block-out-from "screencast"
-}
-
-// Plasma 6 windows are slightly rounded. CSD titlebars stay, so Dolphin
-// and Konsole still look like KDE.
-window-rule {
-    geometry-corner-radius 8
-    clip-to-geometry true
-}
-
+// Make it floating for all noctalia
 window-rule {
     match app-id="dev.noctalia.Noctalia"
     open-floating true
@@ -380,81 +323,53 @@ binds {
     // Most actions that you can bind here can also be invoked programmatically with
     // `niri msg action do-something`.
 
-    // Mod-Shift-/, which is usually the same as Mod-?,
-    // shows a list of important hotkeys.
     Mod+Shift+Slash { show-hotkey-overlay; }
 
-    // KDE apps. Meta+Left/Right/Up/Down, Meta+Ctrl+arrows, Meta+1-9 and
-    // Meta+PageUp/Down stay on niri's column and workspace binds below.
     Ctrl+Alt+T hotkey-overlay-title="Open a Terminal: Wezterm" { spawn "wezterm"; }
-    Super+Space hotkey-overlay-title="Run a Command: KRunner" { spawn "krunner"; }
-    Alt+F2 hotkey-overlay-title="Run a Command: KRunner" { spawn "krunner"; }
-    Super+E hotkey-overlay-title="Open Files: Dolphin" { spawn "dolphin"; }
-    // Meta+L is focus-column-right below, so lock cannot live there.
-    // Plasma also binds Lock Session to the Screensaver key.
+    Super+Space repeat=false hotkey-overlay-title="Apps" { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Alt+Space repeat=false hotkey-overlay-title="Apps" { spawn-sh "noctalia msg panel-toggle launcher"; }
+    //Super+E hotkey-overlay-title="Open Files: Dolphin" { spawn "dolphin"; }
+
     XF86ScreenSaver allow-when-locked=true hotkey-overlay-title="Lock the Screen" { spawn-sh "noctalia msg session lock"; }
     Ctrl+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the Screen" { spawn-sh "noctalia msg session lock"; }
-    // Plasma: Meta+Alt+K next layout, Meta+Alt+L last layout.
     Super+Alt+K hotkey-overlay-title="Next Keyboard Layout" { switch-layout "next"; }
     Super+Alt+L hotkey-overlay-title="Previous Keyboard Layout" { switch-layout "prev"; }
 
-    // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
-    // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
-    // For example, this is a standard bind to toggle the screen reader (orca).
-    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
-
-    // Example volume keys mappings for PipeWire & WirePlumber.
-    // The allow-when-locked=true property makes them work even when the session is locked.
-    // Using spawn-sh allows to pass multiple arguments together with the command.
-    // "-l 1.0" limits the volume to 100%.
     // Noctalia draws the OSD. PowerDevil still owns idle dim, lid, and suspend.
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
     XF86AudioMute        allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
     XF86AudioMicMute     allow-when-locked=true { spawn-sh "noctalia msg mic-mute"; }
 
-    // Example media keys mapping using playerctl.
-    // This will work with any MPRIS-enabled media player.
     XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
     XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
     XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
     XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
 
     // Example brightness key mappings for brightnessctl.
-    // You can use regular spawn with multiple arguments too (to avoid going through "sh"),
-    // but you need to manually put each argument in separate "" quotes.
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "noctalia msg brightness-up"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh "noctalia msg brightness-down"; }
-    // Plasma: Sleep / Hibernate keys, and Meta+B cycles the power profile.
+    // Sleep / Hibernate keys, and Meta+B cycles the power profile.
     XF86Sleep allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
     XF86Suspend allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
     XF86Hibernate allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToDisk"; }
     Super+B allow-when-locked=true hotkey-overlay-title="Cycle Power Profile" { spawn-sh r#"cur=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/PowerProfile org.kde.Solid.PowerManagement.Actions.PowerProfile.currentProfile); case "$cur" in performance) next=balanced;; balanced) next=power-saver;; *) next=performance;; esac; qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/PowerProfile org.kde.Solid.PowerManagement.Actions.PowerProfile.setProfile "$next""#; }
 
-    // Plasma Overview is Meta+W. Meta+G (Grid View) opens the same overview.
-    // Tabbed columns moved to Mod+Alt+W so Meta+W is free.
-    Mod+O repeat=false { toggle-overview; }
     Mod+W repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
-    Mod+G repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
-
-    // Plasma closes with Alt+F4. Meta+Q stays as a spare; Plasma uses it for Activities.
-    Mod+Q repeat=false { close-window; }
     Alt+F4 repeat=false hotkey-overlay-title="Close Window" { close-window; }
 
-    // Plasma Alt+Tab. Noctalia holds the overlay while the keys are down.
+    // Noctalia holds the overlay while the keys are down.
     Alt+Tab hotkey-overlay-title="Switch Windows" { spawn-sh "noctalia msg window-switcher hold"; }
     Alt+Shift+Tab hotkey-overlay-title="Switch Windows Back" { spawn-sh "noctalia msg window-switcher hold all reverse"; }
-    Alt+Shift+ISO_Left_Tab { spawn-sh "noctalia msg window-switcher hold all reverse"; }
-    Alt+grave hotkey-overlay-title="Switch App Windows" { spawn-sh "noctalia msg window-switcher hold current"; }
-    Alt+Shift+grave { spawn-sh "noctalia msg window-switcher hold current reverse"; }
 
+    // Workspace typeshit
     Mod+Left  { focus-column-left; }
     Mod+Down  { focus-window-down; }
     Mod+Up    { focus-window-up; }
     Mod+Right { focus-column-right; }
     Mod+H     { focus-column-left; }
-    Mod+J     { focus-window-down; }
-    Mod+K     { focus-window-up; }
+    Mod+U     { focus-window-down; }
+    Mod+I     { focus-window-up; }
     Mod+L     { focus-column-right; }
 
     Mod+Ctrl+Left  { move-column-left; }
@@ -462,16 +377,9 @@ binds {
     Mod+Ctrl+Up    { move-window-up; }
     Mod+Ctrl+Right { move-column-right; }
     Mod+Ctrl+H     { move-column-left; }
-    Mod+Ctrl+J     { move-window-down; }
-    Mod+Ctrl+K     { move-window-up; }
+    Mod+Ctrl+U     { move-window-down; }
+    Mod+Ctrl+I     { move-window-up; }
     Mod+Ctrl+L     { move-column-right; }
-
-    // Alternative commands that move across workspaces when reaching
-    // the first or last window in a column.
-    // Mod+J     { focus-window-or-workspace-down; }
-    // Mod+K     { focus-window-or-workspace-up; }
-    // Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
-    // Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
 
     Mod+Home { focus-column-first; }
     Mod+End  { focus-column-last; }
@@ -483,8 +391,8 @@ binds {
     Mod+Shift+Up    { focus-monitor-up; }
     Mod+Shift+Right { focus-monitor-right; }
     Mod+Shift+H     { focus-monitor-left; }
-    Mod+Shift+J     { focus-monitor-down; }
-    Mod+Shift+K     { focus-monitor-up; }
+    Mod+Shift+U     { focus-monitor-down; }
+    Mod+Shift+I     { focus-monitor-up; }
     Mod+Shift+L     { focus-monitor-right; }
 
     Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
@@ -496,38 +404,20 @@ binds {
     Mod+Shift+Ctrl+K     { move-column-to-monitor-up; }
     Mod+Shift+Ctrl+L     { move-column-to-monitor-right; }
 
-    // Alternatively, there are commands to move just a single window:
-    // Mod+Shift+Ctrl+Left  { move-window-to-monitor-left; }
-    // ...
-
-    // And you can also move a whole workspace to another monitor:
-    // Mod+Shift+Ctrl+Left  { move-workspace-to-monitor-left; }
-    // ...
-
     Mod+Page_Down      { focus-workspace-down; }
     Mod+Page_Up        { focus-workspace-up; }
-    Mod+U              { focus-workspace-down; }
-    Mod+I              { focus-workspace-up; }
+    Mod+J              { focus-workspace-down; }
+    Mod+K              { focus-workspace-up; }
     Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
     Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
-    Mod+Ctrl+U         { move-column-to-workspace-down; }
-    Mod+Ctrl+I         { move-column-to-workspace-up; }
-
-    // Alternatively, there are commands to move just a single window:
-    // Mod+Ctrl+Page_Down { move-window-to-workspace-down; }
-    // ...
+    Mod+Ctrl+J         { move-column-to-workspace-down; }
+    Mod+Ctrl+K         { move-column-to-workspace-up; }
 
     Mod+Shift+Page_Down { move-workspace-down; }
     Mod+Shift+Page_Up   { move-workspace-up; }
-    Mod+Shift+U         { move-workspace-down; }
-    Mod+Shift+I         { move-workspace-up; }
+    Mod+Shift+J         { move-workspace-down; }
+    Mod+Shift+K         { move-workspace-up; }
 
-    // You can bind mouse wheel scroll ticks using the following syntax.
-    // These binds will change direction based on the natural-scroll setting.
-    //
-    // To avoid scrolling through workspaces really fast, you can use
-    // the cooldown-ms property. The bind will be rate-limited to this value.
-    // You can set a cooldown on any bind, but it's most useful for the wheel.
     Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
     Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
     Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
@@ -538,30 +428,11 @@ binds {
     Mod+Ctrl+WheelScrollRight { move-column-right; }
     Mod+Ctrl+WheelScrollLeft  { move-column-left; }
 
-    // Usually scrolling up and down with Shift in applications results in
-    // horizontal scrolling; these binds replicate that.
     Mod+Shift+WheelScrollDown      { focus-column-right; }
     Mod+Shift+WheelScrollUp        { focus-column-left; }
     Mod+Ctrl+Shift+WheelScrollDown { move-column-right; }
     Mod+Ctrl+Shift+WheelScrollUp   { move-column-left; }
 
-    // Similarly, you can bind touchpad scroll "ticks".
-    // Touchpad scrolling is continuous, so for these binds it is split into
-    // discrete intervals.
-    // These binds are also affected by touchpad's natural-scroll, so these
-    // example binds are "inverted", since we have natural-scroll enabled for
-    // touchpads by default.
-    // Mod+TouchpadScrollDown { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+"; }
-    // Mod+TouchpadScrollUp   { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }
-
-    // You can refer to workspaces by index. However, keep in mind that
-    // niri is a dynamic workspace system, so these commands are kind of
-    // "best effort". Trying to refer to a workspace index bigger than
-    // the current workspace count will instead refer to the bottommost
-    // (empty) workspace.
-    //
-    // For example, with 2 workspaces + 1 empty, indices 3, 4, 5 and so on
-    // will all refer to the 3rd workspace.
     Mod+1 { focus-workspace 1; }
     Mod+2 { focus-workspace 2; }
     Mod+3 { focus-workspace 3; }
@@ -581,15 +452,6 @@ binds {
     Mod+Ctrl+8 { move-column-to-workspace 8; }
     Mod+Ctrl+9 { move-column-to-workspace 9; }
 
-    // Alternatively, there are commands to move just a single window:
-    // Mod+Ctrl+1 { move-window-to-workspace 1; }
-
-    // Switches focus between the current and the previous workspace.
-    // Mod+Tab { focus-workspace-previous; }
-
-    // The following binds move the focused window in and out of a column.
-    // If the window is alone, they will consume it into the nearby column to the side.
-    // If the window is already in a column, they will expel it out.
     Mod+BracketLeft  { consume-or-expel-window-left; }
     Mod+BracketRight { consume-or-expel-window-right; }
 
@@ -602,26 +464,14 @@ binds {
     Mod+R { switch-preset-column-width; }
     // Cycling through the presets in reverse order is also possible.
     Mod+Shift+R { switch-preset-column-width-back; }
-
     Mod+Ctrl+Shift+R { switch-preset-window-height; }
     Mod+Ctrl+R { reset-window-height; }
 
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }
-
-    // While maximize-column leaves gaps and borders around the window,
-    // maximize-window-to-edges doesn't: the window expands to the edges of the screen.
-    // This bind corresponds to normal window maximizing,
-    // e.g. by double-clicking on the titlebar.
     Mod+M { maximize-window-to-edges; }
-
-    // Expand the focused column to space not taken up by other fully visible columns.
-    // Makes the column "fill the rest of the space".
     Mod+Ctrl+F { expand-column-to-available-width; }
-
     Mod+C { center-column; }
-
-    // Center all fully visible columns on screen.
     Mod+Ctrl+C { center-visible-columns; }
 
     // Finer width adjustments.
@@ -644,46 +494,20 @@ binds {
     Mod+Alt+V { toggle-window-floating; }
     Mod+Shift+V { switch-focus-between-floating-and-tiling; }
 
-    // Moved off Meta+W, which is Plasma's Overview.
-    Mod+Alt+W { toggle-column-tabbed-display; }
+    // Screenshot
+    Print repeat=false hotkey-overlay-title="Screenshot" { spawn-sh "noctalia msg screenshot-region"; }
+    Ctrl+Shift+S repeat=false hotkey-overlay-title="Screenshot" { spawn-sh "noctalia msg screenshot-region"; }
+    Super+S repeat=false hotkey-overlay-title="Screenshot Full Screen" { spawn-sh "noctalia msg screenshot-fullscreen"; }
+    Super+Print repeat=false hotkey-overlay-title="Screenshot Full Screen" { spawn-sh "noctalia msg screenshot-fullscreen"; }
 
-    // Actions to switch layouts.
-    // Note: if you uncomment these, make sure you do NOT have
-    // a matching layout switch hotkey configured in xkb options above.
-    // Having both at once on the same hotkey will break the switching,
-    // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
-    // Mod+Space       { switch-layout "next"; }
-    // Mod+Shift+Space { switch-layout "prev"; }
-
-    // Spectacle, matching kglobalshortcutsrc. Meta+R stays column-width;
-    // region capture is also on Meta+Shift+S.
-    Print { spawn "spectacle" "-l"; }
-    Shift+Print { spawn "spectacle" "-f"; }
-    Super+Print { spawn "spectacle" "-a"; }
-    Super+Shift+Print { spawn "spectacle" "-r"; }
-    Super+Shift+S { spawn "spectacle" "-r"; }
-    Super+Ctrl+Print { spawn "spectacle" "-u"; }
-    Super+Ctrl+S { spawn "spectacle" "-u"; }
-    Super+Alt+R { spawn "spectacle" "-R" "s"; }
-
-    // Applications such as remote-desktop clients and software KVM switches may
-    // request that niri stops processing the keyboard shortcuts defined here
-    // so they may, for example, forward the key presses as-is to a remote machine.
-    // It's a good idea to bind an escape hatch to toggle the inhibitor,
-    // so a buggy application can't hold your session hostage.
-    //
-    // The allow-inhibiting=false property can be applied to other binds as well,
-    // which ensures niri always processes them, even when an inhibitor is active.
-    // Meta+Esc is System Monitor in Plasma. The inhibitor moves to Shift
-    // so a stuck shortcut grab can still be cleared.
+    // System Monitor
     Mod+Escape hotkey-overlay-title="System Monitor" { spawn "plasma-systemmonitor"; }
     Mod+Shift+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
-    // Plasma Log Out is Ctrl+Alt+Del. The session button runs the same quit dialog.
-    Mod+Shift+E { quit; }
+    // Log out
+    Mod+Shift+E hotkey-overlay-title="Log Out" { spawn-sh "noctalia msg session logout"; }
     Ctrl+Alt+Delete hotkey-overlay-title="Log Out" { spawn-sh "noctalia msg session logout"; }
 
     // Powers off the monitors. To turn them back on, do any input like
-    // moving the mouse or pressing any other key.
     Mod+Shift+P { power-off-monitors; }
 }
