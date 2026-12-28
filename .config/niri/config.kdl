@@ -82,7 +82,6 @@ environment {
 // PowerDevil is intentionally not started.
 // KWallet unlock: https://niri-wm.github.io/niri/Example-systemd-Setup.html
 spawn-at-startup "noctalia"
-spawn-at-startup "/usr/lib/org_kde_powerdevil"
 spawn-at-startup "/usr/lib/polkit-kde-authentication-agent-1"
 spawn-at-startup "/usr/lib/pam_kwallet_init"
 
@@ -147,12 +146,11 @@ binds {
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh "noctalia msg brightness-up"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh "noctalia msg brightness-down"; }
 
-    // Sleep still goes through PowerDevil so lid and idle policy stay there.
     // https://docs.noctalia.dev/noctalia/lockscreen/
-    XF86Sleep allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
-    XF86Suspend allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToRam"; }
-    XF86Hibernate allow-when-locked=true { spawn-sh "qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/SuspendSession org.kde.Solid.PowerManagement.Actions.SuspendSession.suspendToDisk"; }
-    Super+B allow-when-locked=true hotkey-overlay-title="Cycle Power Profile" { spawn-sh r#"cur=$(qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/PowerProfile org.kde.Solid.PowerManagement.Actions.PowerProfile.currentProfile); case "$cur" in performance) next=balanced;; balanced) next=power-saver;; *) next=performance;; esac; qdbus6 org.kde.Solid.PowerManagement /org/kde/Solid/PowerManagement/Actions/PowerProfile org.kde.Solid.PowerManagement.Actions.PowerProfile.setProfile "$next""#; }
+    XF86Sleep allow-when-locked=true { spawn-sh "noctalia msg session lock-and-suspend"; }
+    XF86Suspend allow-when-locked=true { spawn-sh "noctalia msg session lock-and-suspend"; }
+    XF86Hibernate allow-when-locked=true { spawn-sh "loginctl hibernate"; }
+    Super+B allow-when-locked=true hotkey-overlay-title="Cycle Power Profile" { spawn-sh "noctalia msg power-cycle"; }
 
     Mod+W repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
     Alt+F4 repeat=false hotkey-overlay-title="Close Window" { close-window; }
